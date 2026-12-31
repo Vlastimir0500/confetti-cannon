@@ -1,0 +1,17 @@
+name: validate
+on: {push: {branches: ['validate/**']}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {src: [upstream, fixed]}}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: {node-version: 22}
+      - if: matrix.src == 'upstream'
+        run: git fetch --depth=1 origin main && git checkout FETCH_HEAD -- src
+      - run: npm ci --ignore-scripts || npm install --ignore-scripts --legacy-peer-deps
+      - run: npx --yes tsx validation/check.ts dpr
+      - if: always() && matrix.src == 'fixed'
+        run: npx prettier --check src && npm run build
